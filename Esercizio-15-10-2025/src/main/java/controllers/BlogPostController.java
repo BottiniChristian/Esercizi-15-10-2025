@@ -1,58 +1,72 @@
 package controllers;
 
-import payload.BlogPostCreateDTO;
 import entities.BlogPost;
 import service.BlogPostService;
-import org.springframework.data.domain.Page;
+import service.CloudinaryService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.Valid;
-import java.net.URI;
+import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/blogPosts")
 public class BlogPostController {
 
-    private final BlogPostService svc;
+    private final BlogPostService blogPostService;
+    private final CloudinaryService cloudinaryService;
 
-    public BlogPostController(BlogPostService svc) {
-        this.svc = svc;
+    public BlogPostController(BlogPostService blogPostService, CloudinaryService cloudinaryService) {
+        this.blogPostService = blogPostService;
+        this.cloudinaryService = cloudinaryService;
     }
 
-    // Paginated + sorted endpoint:
-    // GET /blogPosts?page=0&size=10&sort=createdAt,desc&sort=title,asc
     @GetMapping
-    public Page<BlogPost> list(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String[] sort
-    ) {
-        return svc.findAllPaged(page, size, sort);
+    public ResponseEntity<?> all() {
+        return ResponseEntity.ok(blogPostService.findAll());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<BlogPost> getOne(@PathVariable UUID id) {
-        return ResponseEntity.ok(svc.getById(id));
+        return ResponseEntity.ok(blogPostService.getById(id));
     }
 
     @PostMapping
-    public ResponseEntity<BlogPost> create(@Valid @RequestBody BlogPostCreateDTO dto) {
-        BlogPost created = svc.create(dto);
-        return ResponseEntity.created(URI.create("/blogPosts/" + created.getId())).body(created);
+    public ResponseEntity<BlogPost> create(@Valid @RequestBody BlogPost payload) {
+        BlogPost created = blogPostService.save(payload);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<BlogPost> update(@PathVariable UUID id, @RequestBody BlogPost payload) {
-        BlogPost updated = svc.update(id, payload);
+        BlogPost updated = blogPostService.update(id, payload);
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        svc.delete(id);
+        blogPostService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{id}/cover")
+    public ResponseEntity<?> uploadCover(@PathVariable UUID id,
+                                         @RequestParam("file") MultipartFile file) {
+        BlogPost post = blogPostService.getById(id);
+        try {
+            String url = cloudinaryService.upload(file, "blog_posts");
+            post.setCover(url);
+            blogPostService.save(post);
+            return ResponseEntity.ok(Map.of("cover", url));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Upload cover fallito"));
+        }
+    }
 }
+
 

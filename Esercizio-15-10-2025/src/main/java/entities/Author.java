@@ -31,7 +31,6 @@ public class Author {
         this.avatar = "https://ui-avatars.com/api/?name=" + (nome != null ? nome : "") + "+" + (cognome != null ? cognome : "");
     }
 
-    // getters & setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 

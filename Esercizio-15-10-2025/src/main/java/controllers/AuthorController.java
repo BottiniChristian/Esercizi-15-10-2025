@@ -2,54 +2,70 @@ package controllers;
 
 import entities.Author;
 import service.AuthorService;
+import service.CloudinaryService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import jakarta.validation.Valid;
-import java.net.URI;
-import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/authors")
 public class AuthorController {
 
-    private final AuthorService svc;
+    private final AuthorService authorService;
+    private final CloudinaryService cloudinaryService;
 
-    public AuthorController(AuthorService svc) {
-        this.svc = svc;
+    public AuthorController(AuthorService authorService, CloudinaryService cloudinaryService) {
+        this.authorService = authorService;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @GetMapping
-    public List<Author> all() {
-        return svc.findAll();
+    public ResponseEntity<?> all() {
+        return ResponseEntity.ok(authorService.findAll());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Author> getOne(@PathVariable UUID id) {
-        return ResponseEntity.ok(svc.getById(id));
+        return ResponseEntity.ok(authorService.getById(id));
     }
 
     @PostMapping
     public ResponseEntity<Author> create(@Valid @RequestBody Author author) {
-        Author saved = svc.save(author);
-        return ResponseEntity.created(URI.create("/authors/" + saved.getId())).body(saved);
+        Author saved = authorService.save(author);
+        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Author> update(@PathVariable UUID id, @Valid @RequestBody Author payload) {
-        Author existing = svc.getById(id);
-        if (payload.getNome() != null) existing.setNome(payload.getNome());
-        if (payload.getCognome() != null) existing.setCognome(payload.getCognome());
-        if (payload.getEmail() != null) existing.setEmail(payload.getEmail());
-        if (payload.getDataDiNascita() != null) existing.setDataDiNascita(payload.getDataDiNascita());
-        Author saved = svc.save(existing);
-        return ResponseEntity.ok(saved);
+        Author updated = authorService.update(id, payload);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        svc.delete(id);
+        authorService.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{id}/avatar")
+    public ResponseEntity<?> uploadAvatar(@PathVariable UUID id,
+                                          @RequestParam("file") MultipartFile file) {
+        Author author = authorService.getById(id);
+        try {
+            String url = cloudinaryService.upload(file, "authors");
+            author.setAvatar(url);
+            authorService.save(author);
+            return ResponseEntity.ok(Map.of("avatar", url));
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Upload avatar fallito"));
+        }
+    }
 }
+
 

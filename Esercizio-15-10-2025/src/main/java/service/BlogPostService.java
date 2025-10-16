@@ -1,71 +1,52 @@
 package service;
 
-import payload.BlogPostCreateDTO;
-import exception.ResourceNotFoundException;
-import entities.Author;
 import entities.BlogPost;
-import repositories.AuthorRepository;
 import repositories.BlogPostRepository;
-import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
-import jakarta.transaction.Transactional;
+
+import java.util.List;
 import java.util.UUID;
 
 @Service
 public class BlogPostService {
 
-    private final BlogPostRepository postRepository;
-    private final AuthorRepository authorRepository;
+    private final BlogPostRepository blogPostRepository;
 
-    public BlogPostService(BlogPostRepository postRepository, AuthorRepository authorRepository) {
-        this.postRepository = postRepository;
-        this.authorRepository = authorRepository;
+    public BlogPostService(BlogPostRepository blogPostRepository) {
+        this.blogPostRepository = blogPostRepository;
     }
 
-    @Transactional
-    public BlogPost create(BlogPostCreateDTO dto) {
-        UUID authorId = dto.getAuthorId();
-        Author author = authorRepository.findById(authorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Author non trovato con id: " + authorId));
-
-        BlogPost post = new BlogPost(dto.getTitle(), dto.getContent(), dto.getReadingTime());
-        post.setAuthor(author);
-        return postRepository.save(post);
+    //ritorna tutti i post
+    public List<BlogPost> findAll() {
+        return blogPostRepository.findAll();
     }
 
-    public Page<BlogPost> findAllPaged(int page, int size, String[] sort) {
-        Sort sorting = Sort.unsorted();
-        if (sort != null && sort.length > 0) {
-            // sort param come ["createdAt,desc"] o ["createdAt,asc","title,asc"]
-            for (String s : sort) {
-                String[] parts = s.split(",");
-                if (parts.length == 2) {
-                    sorting = sorting.and(Sort.by(Sort.Direction.fromString(parts[1].trim()), parts[0].trim()));
-                } else {
-                    sorting = sorting.and(Sort.by(parts[0].trim()));
-                }
-            }
-        }
-        Pageable pageable = PageRequest.of(page, size, sorting);
-        return postRepository.findAll(pageable);
-    }
-
+    //ritorna un post specifico
     public BlogPost getById(UUID id) {
-        return postRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("BlogPost non trovato con id: " + id));
+        return blogPostRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("BlogPost non trovato con ID: " + id));
     }
 
-    public BlogPost update(UUID id, BlogPost payload) {
+    //crea o aggiorna un post
+    public BlogPost save(BlogPost post) {
+        return blogPostRepository.save(post);
+    }
+
+    //aggiorna un post esistente
+    public BlogPost update(UUID id, BlogPost updatedPost) {
         BlogPost existing = getById(id);
-        if (payload.getTitle() != null) existing.setTitle(payload.getTitle());
-        if (payload.getContent() != null) existing.setContent(payload.getContent());
-        if (payload.getReadingTime() != null) existing.setReadingTime(payload.getReadingTime());
-        return postRepository.save(existing);
+        existing.setTitle(updatedPost.getTitle());
+        existing.setContent(updatedPost.getContent());
+        existing.setCategory(updatedPost.getCategory());
+        existing.setReadingTime(updatedPost.getReadingTime());
+        return blogPostRepository.save(existing);
     }
 
+    //cancella un post
     public void delete(UUID id) {
-        if (!postRepository.existsById(id)) throw new ResourceNotFoundException("BlogPost non trovato con id: " + id);
-        postRepository.deleteById(id);
+        BlogPost existing = getById(id);
+        blogPostRepository.delete(existing);
     }
 }
+
 

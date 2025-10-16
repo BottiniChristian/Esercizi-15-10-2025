@@ -6,16 +6,16 @@ import java.util.UUID;
 
 public class BlogPostCreateDTO {
 
-    @NotBlank
+    @NotBlank(message = "Il titolo è obbligatorio")
     private String title;
 
-    @NotBlank
+    @NotBlank(message = "Il contenuto è obbligatorio")
     private String content;
 
-    @NotNull
+    @NotNull(message = "readingTime (in minuti) è obbligatorio")
     private Integer readingTime;
 
-    @NotNull
+    @NotNull(message = "authorId è obbligatorio")
     private UUID authorId;
 
     public BlogPostCreateDTO() {}

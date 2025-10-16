@@ -23,9 +23,15 @@ public class BlogPost {
 
     private OffsetDateTime createdAt;
 
+    @Column(name = "category")
+    private String category;
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", columnDefinition = "uuid")
-    private Author author; // relazione unidirezionale ManyToOne -> Author
+    private Author author;
 
     public BlogPost() {
         this.id = UUID.randomUUID();
@@ -40,7 +46,6 @@ public class BlogPost {
         this.cover = "https://picsum.photos/seed/" + this.id + "/600/300";
     }
 
-    // getters & setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
